@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geometria — Secondo Liceo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #141418;
+    --surface2: #1c1c22;
+    --border: #2a2a35;
+    --gold: #c8a96e;
+    --gold-light: #e8c98a;
+    --blue: #5b8dee;
+    --green: #4ecb8a;
+    --red: #e05a5a;
+    --text: #e8e4dc;
+    --text-muted: #7a7a8a;
+    --text-dim: #4a4a5a;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.25;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    padding: 2.5rem 3rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    background: rgba(13,13,15,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo-icon {
+    width: 44px; height: 44px;
+    border: 1.5px solid var(--gold);
+    transform: rotate(45deg);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .logo-icon::after {
+    content: '';
+    position: absolute;
+    width: 10px; height: 10px;
+    background: var(--gold);
+    transform: rotate(0deg);
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+  header h1 span { color: var(--gold); font-style: italic; }
+  .header-right {
+    margin-left: auto;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    min-height: calc(100vh - 85px);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 2rem 0;
+    background: rgba(20,20,24,0.5);
+  }
+  .sidebar-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .topic-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+  .topic-btn:hover { background: rgba(200,169,110,0.05); }
+  .topic-btn.active {
+    background: rgba(200,169,110,0.08);
+    border-left-color: var(--gold);
+  }
+  .topic-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    width: 20px;
+    flex-shrink: 0;
+  }
+  .topic-btn.active .topic-num { color: var(--gold); }
+  .topic-name {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+    font-weight: 400;
+  }
+  .topic-btn.active .topic-name { color: var(--text); }
+  .topic-badge {
+    margin-left: auto;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .topic-badge.done { background: var(--green); }
+  .divider { height: 1px; background: var(--border); margin: 1rem 1.5rem; }
+
+  /* MAIN */
+  .main { padding: 3rem; overflow-y: auto; }
+
+  /* LESSON */
+  .lesson { display: none; animation: fadeIn 0.4s ease; }
+  .lesson.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  .lesson-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .lesson-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+  }
+  .lesson-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 0.75rem;
+  }
+  .lesson-subtitle {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  .content-block {
+    margin-bottom: 2rem;
+  }
+  .content-block h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--gold-light);
+    margin-bottom: 1rem;
+  }
+  .content-block p {
+    font-size: 0.95rem;
+    line-height: 1.85;
+    color: #c8c4bc;
+    margin-bottom: 0.75rem;
+  }
+
+  /* FORMULA BOX */
+  .formula-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    padding: 1.25rem 1.5rem;
+    border-radius: 2px;
+    margin: 1.25rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .formula-box::before {
+    content: 'FORMULA';
+    position: absolute;
+    top: 0.5rem; right: 0.75rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+  }
+  .formula-box .formula {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.05rem;
+    color: var(--gold-light);
+    letter-spacing: 0.04em;
+    line-height: 1.7;
+  }
+  .formula-box .formula-desc {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 0.5rem;
+    line-height: 1.5;
+  }
+
+  /* PROPERTIES LIST */
+  .prop-list {
+    list-style: none;
+    margin: 1rem 0;
+  }
+  .prop-list li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgba(42,42,53,0.5);
+    font-size: 0.9rem;
+    color: #c8c4bc;
+    line-height: 1.6;
+  }
+  .prop-list li::before {
+    content: '◆';
+    color: var(--gold);
+    font-size: 0.5rem;
+    margin-top: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  /* SVG FIGURES */
+  .figure-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem;
+    margin: 1.5rem 0;
+    text-align: center;
+  }
+  .figure-container svg { max-width: 100%; }
+  .figure-caption {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-top: 0.75rem;
+    letter-spacing: 0.08em;
+  }
+
+  /* QUIZ */
+  .quiz-section {
+    margin-top: 3rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .quiz-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+  .quiz-icon {
+    width: 36px; height: 36px;
+    background: rgba(200,169,110,0.1);
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .quiz-progress {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-left: auto;
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+    transition: border-color 0.2s;
+  }
+  .question-card.correct { border-color: var(--green); }
+  .question-card.wrong { border-color: var(--red); }
+
+  .q-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    margin-bottom: 0.75rem;
+  }
+  .q-text {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 1.25rem;
+    color: var(--text);
+    font-weight: 400;
+  }
+  .options {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 0.85rem 1.1rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: #c8c4bc;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 300;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .option-btn:hover:not(:disabled) { background: rgba(200,169,110,0.06); border-color: var(--gold); color: var(--text); }
+  .option-btn.selected-correct { background: rgba(78,203,138,0.1); border-color: var(--green); color: var(--green); }
+  .option-btn.selected-wrong { background: rgba(224,90,90,0.1); border-color: var(--red); color: var(--red); }
+  .option-btn.reveal-correct { background: rgba(78,203,138,0.06); border-color: rgba(78,203,138,0.4); color: var(--green); }
+  .option-btn:disabled { cursor: default; }
+  .opt-letter {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    width: 20px;
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+
+  .q-feedback {
+    margin-top: 0.9rem;
+    padding: 0.75rem 1rem;
+    border-radius: 3px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    display: none;
+  }
+  .q-feedback.show { display: block; }
+  .q-feedback.correct { background: rgba(78,203,138,0.08); color: var(--green); border: 1px solid rgba(78,203,138,0.2); }
+  .q-feedback.wrong { background: rgba(224,90,90,0.08); color: #e07a7a; border: 1px solid rgba(224,90,90,0.2); }
+
+  /* SCORE */
+  .score-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem;
+    text-align: center;
+    margin-top: 1.5rem;
+    display: none;
+  }
+  .score-box.show { display: block; animation: fadeIn 0.4s; }
+  .score-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+  .score-label { font-size: 0.85rem; color: var(--text-muted); }
+  .retry-btn {
+    margin-top: 1.25rem;
+    padding: 0.75rem 2rem;
+    background: none;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .retry-btn:hover { background: rgba(200,169,110,0.1); }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .main { padding: 1.5rem; }
+    header { padding: 1.25rem 1.5rem; }
+    header h1 { font-size: 1.2rem; }
+    .lesson-title { font-size: 1.6rem; }
+    .mobile-nav {
+      display: flex !important;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .mobile-nav button {
+      padding: 0.4rem 0.8rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .mobile-nav button.active { border-color: var(--gold); color: var(--gold); }
+  }
+  .mobile-nav { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo-icon"></div>
+    <h1>Geo<span>metria</span></h1>
+    <div class="header-right">Secondo Liceo · Programma completo</div>
+  </header>
+
+  <!-- Mobile nav -->
+  <nav class="mobile-nav" id="mobileNav"></nav>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-label">Argomenti</div>
+      <div id="sidebarLinks"></div>
+    </aside>
+    <main class="main" id="mainContent"></main>
+  </div>
+</div>
+
+<script>
+const topics = [
+  {
+    id: 'triangoli',
+    name: 'Triangoli e criteri di congruenza',
+    tag: 'Capitolo 01',
+    title: 'Triangoli e criteri di congruenza',
+    subtitle: 'Definizioni, classificazioni e i tre criteri fondamentali di congruenza tra triangoli.',
+    content: [
+      {
+        type: 'text',
+        heading: 'Che cos\'è un triangolo?',
+        body: 'Un triangolo è un poligono convesso formato da tre vertici non collineari, tre lati e tre angoli interni. La somma degli angoli interni di qualsiasi triangolo è sempre uguale a 180°. Questa proprietà è fondamentale e viene usata in moltissime dimostrazioni.'
+      },
+      {
+        type: 'figure',
+        svg: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" width="300">
+          <polygon points="150,30 40,170 260,170" fill="none" stroke="#c8a96e" stroke-width="1.5"/>
+          <circle cx="150" cy="30" r="3" fill="#c8a96e"/>
+          <circle cx="40" cy="170" r="3" fill="#c8a96e"/>
+          <circle cx="260" cy="170" r="3" fill="#c8a96e"/>
+          <text x="150" y="20" text-anchor="middle" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">A</text>
+          <text x="28" y="185" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">B</text>
+          <text x="263" y="185" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">C</text>
+          <text x="90" y="110" fill="#7a7a8a" font-family="IBM Plex Sans" font-size="10">c</text>
+          <text x="205" y="110" fill="#7a7a8a" font-family="IBM Plex Sans" font-size="10">b</text>
+          <text x="145" y="185" fill="#7a7a8a" font-family="IBM Plex Sans" font-size="10">a</text>
+          <path d="M150,30 Q110,130 40,170" fill="none" stroke="none"/>
+          <text x="100" y="155" fill="#5b8dee" font-family="IBM Plex Mono" font-size="9">α+β+γ=180°</text>
+        </svg>`,
+        caption: 'FIG. 01 — Triangolo generico ABC con lati a, b, c'
+      },
+      {
+        type: 'text',
+        heading: 'Classificazione dei triangoli',
+        body: 'In base ai lati: <b>equilatero</b> (tre lati uguali), <b>isoscele</b> (due lati uguali detti cateti e una base), <b>scaleno</b> (tutti i lati diversi). In base agli angoli: <b>acutangolo</b> (tutti gli angoli acuti), <b>rettangolo</b> (un angolo retto), <b>ottusangolo</b> (un angolo ottuso).'
+      },
+      {
+        type: 'list',
+        heading: 'I tre criteri di congruenza',
+        items: [
+          '1° Criterio (LAL): due triangoli sono congruenti se hanno due lati e l\'angolo tra essi compreso rispettivamente uguali.',
+          '2° Criterio (ALA): due triangoli sono congruenti se hanno due angoli e il lato tra essi compreso rispettivamente uguali.',
+          '3° Criterio (LLL): due triangoli sono congruenti se hanno i tre lati rispettivamente uguali.'
+        ]
+      },
+      {
+        type: 'formula',
+        formula: 'α + β + γ = 180°',
+        desc: 'Somma degli angoli interni di un triangolo'
+      }
+    ],
+    quiz: [
+      { q: 'Qual è la somma degli angoli interni di un triangolo?', opts: ['90°','180°','360°','270°'], ans: 1, exp: 'La somma degli angoli interni di qualsiasi triangolo è sempre 180°. Questa è una proprietà fondamentale della geometria euclidea.' },
+      { q: 'Un triangolo con due lati uguali si chiama:', opts: ['Equilatero','Scaleno','Isoscele','Rettangolo'], ans: 2, exp: 'Un triangolo isoscele ha due lati uguali (cateti) e un terzo lato diverso (base). Un equilatero ha tutti e tre i lati uguali.' },
+      { q: 'Il 1° criterio di congruenza si chiama LAL perché richiede:', opts: ['Lato, Angolo, Lato opposto','Due lati e l\'angolo compreso tra loro','Due angoli e un lato','Tre lati uguali'], ans: 1, exp: 'LAL = Lato, Angolo, Lato. Due triangoli sono congruenti se hanno due lati e l\'angolo tra essi compreso rispettivamente uguali.' },
+      { q: 'Un triangolo rettangolo ha:', opts: ['Tre angoli acuti','Un angolo di 90°','Un angolo ottuso','Due angoli uguali'], ans: 1, exp: 'Un triangolo rettangolo ha esattamente un angolo retto (90°). Gli altri due angoli sono acuti e la loro somma è 90°.' }
+    ]
+  },
+  {
+    id: 'parallelogrammi',
+    name: 'Quadrilateri e parallelogrammi',
+    tag: 'Capitolo 02',
+    title: 'Quadrilateri e parallelogrammi',
+    subtitle: 'Proprietà dei quadrilateri, parallelogrammi e casi particolari: rettangolo, rombo, quadrato.',
+    content: [
+      {
+        type: 'text',
+        heading: 'Definizione di parallelogramma',
+        body: 'Un parallelogramma è un quadrilatero che ha i lati opposti paralleli a due a due. Da questa definizione discendono importanti proprietà: i lati opposti sono anche uguali, gli angoli opposti sono uguali, e le diagonali si bisecano a vicenda.'
+      },
+      {
+        type: 'figure',
+        svg: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" width="320">
+          <polygon points="60,140 120,40 260,40 200,140" fill="none" stroke="#c8a96e" stroke-width="1.5"/>
+          <line x1="60" y1="140" x2="260" y2="40" stroke="#5b8dee" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="120" y1="40" x2="200" y2="140" stroke="#5b8dee" stroke-width="1" stroke-dasharray="4,3"/>
+          <circle cx="160" cy="90" r="3" fill="#5b8dee"/>
+          <text x="50" y="155" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">A</text>
+          <text x="113" y="33" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">B</text>
+          <text x="260" y="33" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">C</text>
+          <text x="200" y="155" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">D</text>
+          <text x="155" y="82" fill="#5b8dee" font-family="IBM Plex Mono" font-size="9">O</text>
+        </svg>`,
+        caption: 'FIG. 02 — Parallelogramma ABCD con le diagonali che si intersecano in O'
+      },
+      {
+        type: 'list',
+        heading: 'Proprietà del parallelogramma',
+        items: [
+          'I lati opposti sono paralleli e congruenti: AB ∥ CD e AB ≅ CD',
+          'Gli angoli opposti sono congruenti: ∠A ≅ ∠C, ∠B ≅ ∠D',
+          'Gli angoli consecutivi sono supplementari: ∠A + ∠B = 180°',
+          'Le diagonali si bisecano a vicenda nel punto medio O'
+        ]
+      },
+      {
+        type: 'text',
+        heading: 'Casi particolari',
+        body: 'Il <b>rettangolo</b> è un parallelogramma con gli angoli retti; le diagonali sono uguali. Il <b>rombo</b> è un parallelogramma con i quattro lati uguali; le diagonali sono perpendicolari e bisecano gli angoli. Il <b>quadrato</b> è sia rettangolo che rombo: ha tutti i lati uguali e tutti gli angoli retti.'
+      },
+      {
+        type: 'formula',
+        formula: 'Area = base × altezza',
+        desc: 'Valida per qualsiasi parallelogramma (rettangolo: A = b × h, Rombo: A = d₁ × d₂ / 2)'
+      }
+    ],
+    quiz: [
+      { q: 'In un parallelogramma, i lati opposti sono:', opts: ['Perpendicolari','Paralleli e uguali','Solo paralleli','Solo uguali'], ans: 1, exp: 'In un parallelogramma i lati opposti sono sia paralleli che congruenti (uguali). Questa è la proprietà definitoria del parallelogramma.' },
+      { q: 'Le diagonali di un parallelogramma:', opts: ['Sono uguali','Si bisecano a vicenda','Sono perpendicolari','Bisecano gli angoli'], ans: 1, exp: 'Le diagonali di un parallelogramma si bisecano a vicenda, cioè si intersecano nel loro punto medio. Nel rettangolo si bisecano E sono uguali.' },
+      { q: 'Un rombo è un parallelogramma con:', opts: ['Quattro angoli retti','Quattro lati uguali','Diagonali uguali','Tre lati uguali'], ans: 1, exp: 'Il rombo è un parallelogramma che ha i quattro lati congruenti. Le sue diagonali sono perpendicolari tra loro e bisecano gli angoli.' },
+      { q: 'L\'area di un rombo si calcola come:', opts: ['base × altezza','lato²','d₁ × d₂ / 2','π × r²'], ans: 2, exp: 'L\'area del rombo è uguale al prodotto delle diagonali diviso 2: A = (d₁ × d₂) / 2. La formula base × altezza vale per tutti i parallelogrammi in generale.' }
+    ]
+  },
+  {
+    id: 'teorema-pitagora',
+    name: 'Teorema di Pitagora',
+    tag: 'Capitolo 03',
+    title: 'Teorema di Pitagora',
+    subtitle: 'Il teorema fondamentale della geometria euclidea e le sue applicazioni nei triangoli rettangoli.',
+    content: [
+      {
+        type: 'text',
+        heading: 'Enunciato del teorema',
+        body: 'Il teorema di Pitagora afferma che in un triangolo rettangolo il quadrato costruito sull\'ipotenusa è uguale alla somma dei quadrati costruiti sui cateti. È uno dei teoremi più famosi della matematica, con oltre 370 dimostrazioni note.'
+      },
+      {
+        type: 'formula',
+        formula: 'a² = b² + c²',
+        desc: 'dove a è l\'ipotenusa (lato opposto all\'angolo retto) e b, c sono i due cateti'
+      },
+      {
+        type: 'figure',
+        svg: `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg" width="320">
+          <polygon points="80,180 80,60 220,180" fill="none" stroke="#c8a96e" stroke-width="1.5"/>
+          <rect x="80" y="160" width="20" height="20" fill="none" stroke="#5b8dee" stroke-width="1"/>
+          <text x="65" y="55" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">A</text>
+          <text x="60" y="190" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">B</text>
+          <text x="225" y="190" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">C</text>
+          <text x="60" y="125" fill="#c8a96e" font-family="IBM Plex Mono" font-size="11">b</text>
+          <text x="150" y="197" fill="#c8a96e" font-family="IBM Plex Mono" font-size="11">c</text>
+          <text x="155" y="110" fill="#4ecb8a" font-family="IBM Plex Mono" font-size="11">a</text>
+          <text x="105" y="145" fill="#7a7a8a" font-family="IBM Plex Mono" font-size="9">a²=b²+c²</text>
+        </svg>`,
+        caption: 'FIG. 03 — Triangolo rettangolo: l\'angolo retto è in B'
+      },
+      {
+        type: 'list',
+        heading: 'Applicazioni e conseguenze',
+        items: [
+          'Calcolare il lato mancante di un triangolo rettangolo: se conosco b e c, trovo a = √(b²+c²)',
+          'Verificare se un triangolo è rettangolo: se a² = b² + c² allora il triangolo è rettangolo',
+          'Triangoli notevoli: nel triangolo 30°-60°-90° i lati sono in rapporto 1 : √3 : 2',
+          'Nel triangolo isoscele rettangolo (45°-45°-90°) i lati sono in rapporto 1 : 1 : √2'
+        ]
+      },
+      {
+        type: 'formula',
+        formula: 'b = √(a² − c²)    c = √(a² − b²)',
+        desc: 'Formule per ricavare un cateto conoscendo l\'ipotenusa e l\'altro cateto'
+      }
+    ],
+    quiz: [
+      { q: 'In un triangolo rettangolo con cateti 3 e 4, quanto misura l\'ipotenusa?', opts: ['5','6','7','√7'], ans: 0, exp: '3² + 4² = 9 + 16 = 25 = 5². Quindi l\'ipotenusa misura 5. La terna (3,4,5) è la più famosa terna pitagorica!' },
+      { q: 'Quale lato si chiama ipotenusa?', opts: ['Il lato più corto','Il lato opposto all\'angolo retto','Il lato adiacente all\'angolo retto','Uno dei due cateti'], ans: 1, exp: 'L\'ipotenusa è il lato del triangolo rettangolo che è opposto all\'angolo di 90°. È sempre il lato più lungo del triangolo rettangolo.' },
+      { q: 'Nel triangolo 45°-45°-90° con cateto = 5, l\'ipotenusa misura:', opts: ['5√2','10','5√3','25'], ans: 0, exp: 'Nel triangolo isoscele rettangolo i due cateti sono uguali. L\'ipotenusa = cateto × √2 = 5√2 ≈ 7,07.' },
+      { q: 'Se a² = b² + c² per un triangolo con lati a, b, c, allora il triangolo è:', opts: ['Equilatero','Isoscele','Rettangolo','Ottusangolo'], ans: 2, exp: 'Il teorema di Pitagora vale se e solo se il triangolo è rettangolo. Se a² = b² + c² allora l\'angolo opposto ad a è retto.' }
+    ]
+  },
+  {
+    id: 'circonferenza',
+    name: 'Circonferenza e cerchio',
+    tag: 'Capitolo 04',
+    title: 'Circonferenza e cerchio',
+    subtitle: 'Proprietà della circonferenza, angoli al centro, angoli alla circonferenza e teoremi fondamentali.',
+    content: [
+      {
+        type: 'text',
+        heading: 'Definizioni fondamentali',
+        body: 'La <b>circonferenza</b> è il luogo dei punti equidistanti da un punto fisso detto centro; la distanza comune si chiama raggio r. Il <b>cerchio</b> è la regione di piano limitata dalla circonferenza. La <b>corda</b> è un segmento che unisce due punti della circonferenza; il <b>diametro</b> è la corda passante per il centro.'
+      },
+      {
+        type: 'formula',
+        formula: 'C = 2πr       A = πr²',
+        desc: 'Lunghezza della circonferenza e area del cerchio (r = raggio)'
+      },
+      {
+        type: 'figure',
+        svg: `<svg viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg" width="280">
+          <circle cx="140" cy="100" r="75" fill="none" stroke="#c8a96e" stroke-width="1.5"/>
+          <circle cx="140" cy="100" r="3" fill="#c8a96e"/>
+          <line x1="140" y1="100" x2="205" y2="100" stroke="#5b8dee" stroke-width="1.2"/>
+          <line x1="140" y1="100" x2="188" y2="48" stroke="#4ecb8a" stroke-width="1.2"/>
+          <line x1="65" y1="100" x2="215" y2="100" stroke="#e8c98a" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="145" y="96" fill="#c8a96e" font-family="IBM Plex Mono" font-size="10">O</text>
+          <text x="170" y="95" fill="#5b8dee" font-family="IBM Plex Mono" font-size="9">r</text>
+          <text x="158" y="78" fill="#4ecb8a" font-family="IBM Plex Mono" font-size="9">r</text>
+          <text x="128" y="186" fill="#7a7a8a" font-family="IBM Plex Mono" font-size="9">diametro = 2r</text>
+        </svg>`,
+        caption: 'FIG. 04 — Circonferenza con centro O, raggi e diametro'
+      },
+      {
+        type: 'list',
+        heading: 'Teoremi sugli angoli',
+        items: [
+          'Angolo al centro: un angolo al centro è uguale all\'arco su cui insiste (in gradi)',
+          'Angolo alla circonferenza: è la metà dell\'angolo al centro che insiste sullo stesso arco',
+          'Teorema di Talete: tutti gli angoli alla circonferenza sullo stesso arco sono uguali',
+          'Angolo in semicerchio: l\'angolo alla circonferenza che insiste su un diametro è sempre 90°'
+        ]
+      },
+      {
+        type: 'text',
+        heading: 'Corde e distanza dal centro',
+        body: 'Corde uguali sono equidistanti dal centro. La perpendicolare condotta dal centro a una corda la biseca. Più una corda è lunga, più è vicina al centro; la corda più lunga è il diametro.'
+      }
+    ],
+    quiz: [
+      { q: 'Il diametro di una circonferenza di raggio 7 cm è:', opts: ['7 cm','14 cm','21 cm','3.5 cm'], ans: 1, exp: 'Il diametro è il doppio del raggio: d = 2r = 2 × 7 = 14 cm. Il diametro è la corda massima della circonferenza.' },
+      { q: 'L\'angolo alla circonferenza è uguale a:', opts: ['L\'angolo al centro','Il doppio dell\'angolo al centro','La metà dell\'angolo al centro','90°'], ans: 2, exp: 'L\'angolo alla circonferenza è la metà dell\'angolo al centro che insiste sullo stesso arco. Se l\'arco è un semicerchio (180°), l\'angolo alla circonferenza è 90°.' },
+      { q: 'L\'area di un cerchio con r = 5 cm è:', opts: ['10π cm²','25π cm²','5π cm²','50π cm²'], ans: 1, exp: 'Area = πr² = π × 5² = 25π cm² ≈ 78,54 cm².' },
+      { q: 'La perpendicolare dal centro a una corda:', opts: ['Passa per un estremo della corda','Biseca la corda','È uguale al raggio','È uguale alla corda'], ans: 1, exp: 'La perpendicolare condotta dal centro a una corda la biseca, ovvero la divide in due parti uguali. Questa è una proprietà fondamentale.' }
+    ]
+  },
+  {
+    id: 'similitudine',
+    name: 'Similitudine e criteri',
+    tag: 'Capitolo 05',
+    title: 'Similitudine',
+    subtitle: 'Figure simili, criteri di similitudine dei triangoli e rapporto tra aree.',
+    content: [
+      {
+        type: 'text',
+        heading: 'Che cosa sono le figure simili?',
+        body: 'Due figure piane sono simili se hanno la stessa forma ma non necessariamente la stessa dimensione. Le figure simili hanno angoli corrispondenti uguali e lati corrispondenti proporzionali. Il rapporto di similitudine k è la costante di proporzionalità tra i lati corrispondenti.'
+      },
+      {
+        type: 'formula',
+        formula: 'AB/A\'B\' = BC/B\'C\' = CA/C\'A\' = k',
+        desc: 'Rapporto di similitudine tra triangoli simili ABC ∼ A\'B\'C\''
+      },
+      {
+        type: 'list',
+        heading: 'Criteri di similitudine dei triangoli',
+        items: [
+          '1° Criterio (AA): due triangoli sono simili se hanno due angoli rispettivamente uguali',
+          '2° Criterio (LAL): due triangoli sono simili se hanno un angolo uguale compreso tra lati proporzionali',
+          '3° Criterio (LLL): due triangoli sono simili se hanno i tre lati rispettivamente proporzionali'
+        ]
+      },
+      {
+        type: 'text',
+        heading: 'Proprietà delle figure simili',
+        body: 'Se due figure hanno rapporto di similitudine k, allora i loro perimetri sono in rapporto k, mentre le loro aree sono in rapporto k². Ad esempio, se k = 3, le aree sono in rapporto 9. Questo vale per qualsiasi coppia di figure simili, non solo per i triangoli.'
+      },
+      {
+        type: 'formula',
+        formula: 'P₁/P₂ = k       A₁/A₂ = k²',
+        desc: 'Rapporto dei perimetri = k; rapporto delle aree = k² (k = rapporto di similitudine)'
+      }
+    ],
+    quiz: [
+      { q: 'Due triangoli sono simili secondo il criterio AA se:', opts: ['Hanno tre lati proporzionali','Hanno due angoli uguali','Hanno un lato uguale','Hanno area uguale'], ans: 1, exp: 'Il criterio AA afferma che se due triangoli hanno due angoli rispettivamente uguali, allora sono simili (il terzo angolo sarà automaticamente uguale poiché la somma degli angoli è 180°).' },
+      { q: 'Se due triangoli simili hanno rapporto k=3, il rapporto tra le aree è:', opts: ['3','6','9','√3'], ans: 2, exp: 'Il rapporto tra le aree di due figure simili è il quadrato del rapporto di similitudine: k² = 3² = 9.' },
+      { q: 'Se il rapporto di similitudine è k = 2, i perimetri sono in rapporto:', opts: ['2','4','8','√2'], ans: 0, exp: 'I perimetri di figure simili sono in rapporto k (il rapporto di similitudine). Solo le aree sono in rapporto k². Quindi il rapporto dei perimetri è 2.' },
+      { q: 'Due triangoli con lati (3,4,5) e (6,8,10) sono:', opts: ['Congruenti','Simili con k=2','Simili con k=3','Non correlati'], ans: 1, exp: 'Ogni lato del secondo triangolo è esattamente il doppio del corrispondente nel primo (6/3=8/4=10/5=2), quindi sono simili con rapporto k=2.' }
+    ]
+  },
+  {
+    id: 'euclide',
+    name: 'Teoremi di Euclide',
+    tag: 'Capitolo 06',
+    title: 'I tre teoremi di Euclide',
+    subtitle: 'I fondamentali teoremi di Euclide nel triangolo rettangolo: altezza, cateto e proiezioni.',
+    content: [
+      {
+        type: 'text',
+        heading: 'Il triangolo rettangolo e l\'altezza sull\'ipotenusa',
+        body: 'In un triangolo rettangolo ABC (con angolo retto in C), tracciamo l\'altezza CH relativa all\'ipotenusa AB. Questa altezza divide l\'ipotenusa in due segmenti detti <b>proiezioni dei cateti</b>: AH (proiezione del cateto b) e HB (proiezione del cateto c). I tre teoremi di Euclide mettono in relazione questi elementi.'
+      },
+      {
+        type: 'figure',
+        svg: `<svg viewBox="0 0 340 200" xmlns="http://www.w3.org/2000/svg" width="340">
+          <polygon points="40,170 300,170 160,50" fill="none" stroke="#c8a96e" stroke-width="1.5"/>
+          <line x1="160" y1="50" x2="168" y2="170" stroke="#5b8dee" stroke-width="1.4" stroke-dasharray="5,3"/>
+          <rect x="160" y="162" width="8" height="8" fill="none" stroke="#5b8dee" stroke-width="1"/>
+          <rect x="280" y="152" width="18" height="18" fill="none" stroke="#4ecb8a" stroke-width="1"/>
+          <circle cx="168" cy="170" r="3" fill="#5b8dee"/>
+          <text x="30" y="185" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">A</text>
+          <text x="303" y="185" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">B</text>
+          <text x="155" y="42" fill="#e8c98a" font-family="IBM Plex Mono" font-size="11">C</text>
+          <text x="163" y="185" fill="#5b8dee" font-family="IBM Plex Mono" font-size="11">H</text>
+          <text x="95" y="185" fill="#7a7a8a" font-family="IBM Plex Mono" font-size="9">AH = b'</text>
+          <text x="215" y="185" fill="#7a7a8a" font-family="IBM Plex Mono" font-size="9">HB = c'</text>
+          <text x="170" y="115" fill="#5b8dee" font-family="IBM Plex Mono" font-size="9">h</text>
+          <text x="82" y="110" fill="#c8a96e" font-family="IBM Plex Mono" font-size="9">b</text>
+          <text x="240" y="110" fill="#4ecb8a" font-family="IBM Plex Mono" font-size="9">c</text>
+        </svg>`,
+        caption: 'FIG. 07 — Triangolo rettangolo con angolo retto in C; H è il piede dell\'altezza sull\'ipotenusa AB'
+      },
+      {
+        type: 'text',
+        heading: '1° Teorema di Euclide — sul cateto',
+        body: '<b>Enunciato:</b> In un triangolo rettangolo, il quadrato di ciascun cateto è uguale al prodotto dell\'ipotenusa per la proiezione di quel cateto sull\'ipotenusa.<br><br>In altri termini, il cateto b è medio proporzionale tra l\'ipotenusa a e la sua proiezione b\' sull\'ipotenusa. Analogamente per il cateto c.'
+      },
+      {
+        type: 'formula',
+        formula: 'b² = a · b\'       c² = a · c\'',
+        desc: 'b\' = proiezione di b su AB; c\' = proiezione di c su AB; a = b\' + c\' (ipotenusa)'
+      },
+      {
+        type: 'text',
+        heading: '2° Teorema di Euclide — sull\'altezza',
+        body: '<b>Enunciato:</b> In un triangolo rettangolo, il quadrato dell\'altezza relativa all\'ipotenusa è uguale al prodotto delle due proiezioni dei cateti sull\'ipotenusa.<br><br>In altri termini, l\'altezza h è medio proporzionale tra le due proiezioni b\' e c\'. Questa relazione esprime il fatto che il triangolo ABH è simile al triangolo BHC.'
+      },
+      {
+        type: 'formula',
+        formula: 'h² = b\' · c\'',
+        desc: 'h = altezza sull\'ipotenusa; b\' e c\' = proiezioni dei due cateti (b\' + c\' = a)'
+      },
+      {
+        type: 'text',
+        heading: '3° Teorema di Euclide — di Pitagora (come corollario)',
+        body: '<b>Enunciato (ricavato dai precedenti):</b> Il quadrato dell\'ipotenusa è uguale alla somma dei quadrati dei cateti. Questo è proprio il teorema di Pitagora, che può essere dimostrato come conseguenza diretta del 1° teorema di Euclide:<br><br>b² + c² = a·b\' + a·c\' = a·(b\'+c\') = a·a = a²'
+      },
+      {
+        type: 'formula',
+        formula: 'a² = b² + c²',
+        desc: 'Dimostrazione: b² + c² = a·b\' + a·c\' = a(b\'+c\') = a·a = a²  ✓'
+      },
+      {
+        type: 'list',
+        heading: 'Riepilogo delle tre relazioni',
+        items: [
+          '1° Teorema: b² = a · b\'  e  c² = a · c\'  (cateto² = ipotenusa × proiezione del cateto)',
+          '2° Teorema: h² = b\' · c\'  (altezza² = prodotto delle proiezioni)',
+          '3° Teorema (Pitagora): a² = b² + c\'  (segue per addizione dal 1° teorema)',
+          'Relazione utile: a = b\' + c\'  (l\'ipotenusa è la somma delle proiezioni dei cateti)'
+        ]
+      }
+    ],
+    quiz: [
+      { q: 'Il 1° teorema di Euclide afferma che b² è uguale a:', opts: ['h · b\'','a · b\'','b\' · c\'','a · h'], ans: 1, exp: 'Il 1° teorema di Euclide dice che il quadrato di un cateto (b²) è uguale al prodotto dell\'ipotenusa (a) per la proiezione di quel cateto sull\'ipotenusa (b\'). Quindi b² = a · b\'.' },
+      { q: 'Il 2° teorema di Euclide afferma che h² è uguale a:', opts: ['a · b\'','b² + c²','b\' · c\'','a · h'], ans: 2, exp: 'Il 2° teorema di Euclide dice che il quadrato dell\'altezza sull\'ipotenusa (h²) è uguale al prodotto delle due proiezioni dei cateti sull\'ipotenusa: h² = b\' · c\'.' },
+      { q: 'In un triangolo rettangolo con a=10, b\'=4, quanto vale b?', opts: ['√14','√40','6','√24'], ans: 1, exp: 'Usando il 1° teorema di Euclide: b² = a · b\' = 10 · 4 = 40, quindi b = √40 = 2√10.' },
+      { q: 'Se b\'=3 e c\'=12, quanto vale h (altezza)?', opts: ['6','√36','15','9'], ans: 1, exp: 'Usando il 2° teorema di Euclide: h² = b\' · c\' = 3 · 12 = 36, quindi h = √36 = 6. (Nota: √36 = 6, quindi la risposta è 6 = √36).' },
+      { q: 'Come si ricava il teorema di Pitagora dai teoremi di Euclide?', opts: ['È un assioma indipendente','Sommando b²+c² = a·b\'+a·c\' = a(b\'+c\') = a²','Sottraendo le proiezioni','Dividendo b² per c²'], ans: 1, exp: 'Sommando il 1° teorema per entrambi i cateti: b²+c² = a·b\'+a·c\' = a·(b\'+c\'). Poiché b\'+c\'=a (l\'ipotenusa è la somma delle proiezioni), si ottiene a², cioè il teorema di Pitagora.' }
+    ]
+  },
+];
+
+// State
+const completed = {};
+
+function renderSidebar() {
+  const links = document.getElementById('sidebarLinks');
+  const mobileNav = document.getElementById('mobileNav');
+  links.innerHTML = '';
+  mobileNav.innerHTML = '';
+  topics.forEach((t, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'topic-btn' + (i === 0 ? ' active' : '');
+    btn.dataset.id = t.id;
+    btn.innerHTML = `
+      <span class="topic-num">0${i+1}</span>
+      <span class="topic-name">${t.name}</span>
+      <span class="topic-badge ${completed[t.id] ? 'done' : ''}"></span>
+    `;
+    btn.onclick = () => showTopic(t.id);
+    links.appendChild(btn);
+    if (i === 2) {
+      const div = document.createElement('div');
+      div.className = 'divider';
+      links.appendChild(div);
+    }
+
+    // Mobile
+    const mb = document.createElement('button');
+    mb.textContent = `0${i+1}`;
+    mb.dataset.id = t.id;
+    mb.className = i === 0 ? 'active' : '';
+    mb.onclick = () => showTopic(t.id);
+    mobileNav.appendChild(mb);
+  });
+}
+
+function showTopic(id) {
+  document.querySelectorAll('.topic-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  document.querySelectorAll('#mobileNav button').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  document.querySelectorAll('.lesson').forEach(l => l.classList.toggle('active', l.dataset.id === id));
+}
+
+function renderContent(formula) {
+  let html = '';
+  formula.content.forEach(b => {
+    if (b.type === 'text') {
+      html += `<div class="content-block"><h3>${b.heading}</h3><p>${b.body}</p></div>`;
+    } else if (b.type === 'formula') {
+      html += `<div class="formula-box"><div class="formula">${b.formula}</div><div class="formula-desc">${b.desc}</div></div>`;
+    } else if (b.type === 'list') {
+      html += `<div class="content-block"><h3>${b.heading}</h3><ul class="prop-list">${b.items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
+    } else if (b.type === 'figure') {
+      html += `<div class="figure-container">${b.svg}<div class="figure-caption">${b.caption}</div></div>`;
+    }
+  });
+  return html;
+}
+
+function renderQuiz(topic) {
+  const letters = ['A','B','C','D'];
+  let html = `<div class="quiz-section" id="quiz-${topic.id}">
+    <div class="quiz-header">
+      <div class="quiz-icon">✦</div>
+      <h2>Quiz di verifica</h2>
+      <div class="quiz-progress" id="prog-${topic.id}">0 / ${topic.quiz.length}</div>
+    </div>`;
+  topic.quiz.forEach((q, qi) => {
+    html += `<div class="question-card" id="qcard-${topic.id}-${qi}">
+      <div class="q-num">DOMANDA ${qi+1} / ${topic.quiz.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">`;
+    q.opts.forEach((o, oi) => {
+      html += `<button class="option-btn" onclick="answer('${topic.id}',${qi},${oi})" id="opt-${topic.id}-${qi}-${oi}">
+        <span class="opt-letter">${letters[oi]}</span>${o}
+      </button>`;
+    });
+    html += `</div><div class="q-feedback" id="fb-${topic.id}-${qi}"></div></div>`;
+  });
+  html += `<div class="score-box" id="score-${topic.id}">
+    <div class="score-num" id="snum-${topic.id}">-</div>
+    <div class="score-label">risposte corrette su ${topic.quiz.length}</div>
+    <button class="retry-btn" onclick="resetQuiz('${topic.id}')">↺ Riprova il quiz</button>
+  </div></div>`;
+  return html;
+}
+
+const answered = {};
+const scores = {};
+
+function answer(topicId, qi, oi) {
+  const topic = topics.find(t => t.id === topicId);
+  const q = topic.quiz[qi];
+  const key = `${topicId}-${qi}`;
+  if (answered[key]) return;
+  answered[key] = true;
+
+  const isCorrect = oi === q.ans;
+  const card = document.getElementById(`qcard-${topicId}-${qi}`);
+  const fb = document.getElementById(`fb-${topicId}-${qi}`);
+  const selected = document.getElementById(`opt-${topicId}-${qi}-${oi}`);
+  const correct = document.getElementById(`opt-${topicId}-${qi}-${q.ans}`);
+
+  // Disable all
+  topic.quiz[qi].opts.forEach((_, i) => {
+    const btn = document.getElementById(`opt-${topicId}-${qi}-${i}`);
+    btn.disabled = true;
+  });
+
+  selected.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+  if (!isCorrect) correct.classList.add('reveal-correct');
+  card.classList.add(isCorrect ? 'correct' : 'wrong');
+
+  fb.className = `q-feedback show ${isCorrect ? 'correct' : 'wrong'}`;
+  fb.innerHTML = (isCorrect ? '✓ Corretto! ' : '✗ Sbagliato. ') + q.exp;
+
+  if (!scores[topicId]) scores[topicId] = 0;
+  if (isCorrect) scores[topicId]++;
+
+  // Update progress
+  const answeredCount = topic.quiz.filter((_, i) => answered[`${topicId}-${i}`]).length;
+  document.getElementById(`prog-${topicId}`).textContent = `${answeredCount} / ${topic.quiz.length}`;
+
+  if (answeredCount === topic.quiz.length) {
+    const scoreBox = document.getElementById(`score-${topicId}`);
+    scoreBox.classList.add('show');
+    document.getElementById(`snum-${topicId}`).textContent = scores[topicId];
+    completed[topicId] = true;
+    renderSidebar();
+    showTopic(topicId);
+  }
+}
+
+function resetQuiz(topicId) {
+  const topic = topics.find(t => t.id === topicId);
+  topic.quiz.forEach((_, qi) => delete answered[`${topicId}-${qi}`]);
+  scores[topicId] = 0;
+  document.getElementById(`prog-${topicId}`).textContent = `0 / ${topic.quiz.length}`;
+  document.getElementById(`score-${topicId}`).classList.remove('show');
+  topic.quiz.forEach((q, qi) => {
+    const card = document.getElementById(`qcard-${topicId}-${qi}`);
+    card.className = 'question-card';
+    const fb = document.getElementById(`fb-${topicId}-${qi}`);
+    fb.className = 'q-feedback';
+    q.opts.forEach((_, oi) => {
+      const btn = document.getElementById(`opt-${topicId}-${qi}-${oi}`);
+      btn.className = 'option-btn';
+      btn.disabled = false;
+    });
+  });
+}
+
+function renderAll() {
+  const main = document.getElementById('mainContent');
+  main.innerHTML = topics.map((t, i) => `
+    <div class="lesson ${i === 0 ? 'active' : ''}" data-id="${t.id}">
+      <div class="lesson-header">
+        <div class="lesson-tag">${t.tag}</div>
+        <h2 class="lesson-title">${t.title}</h2>
+        <p class="lesson-subtitle">${t.subtitle}</p>
+      </div>
+      ${renderContent(t)}
+      ${renderQuiz(t)}
+    </div>
+  `).join('');
+}
+
+renderSidebar();
+renderAll();
+</script>
+</body>
+</html>
